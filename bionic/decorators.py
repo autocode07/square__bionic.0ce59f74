@@ -182,7 +182,6 @@ def changes_per_run(enabled=None):
     DEFAULT_VALUE = True
     if callable(enabled):
         func_or_provider = enabled
-        wrapper = provider_wrapper(AttrUpdateProvider, "changes_per_run", DEFAULT_VALUE)
         return wrapper(func_or_provider)
 
     if enabled is None:
