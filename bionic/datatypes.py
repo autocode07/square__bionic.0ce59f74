@@ -127,22 +127,16 @@ class CaseKeySpace(ImmutableSequence):
     CaseKeys.
     """
 
-    def __init__(self, names=None):
-        if names is None:
-            names = []
-        super(CaseKeySpace, self).__init__(sorted(names))
-
-    def union(self, other):
-        return CaseKeySpace(set(self).union(other))
+    def difference(self, other):
+        return CaseKeySpace(name for name in self if name not in other)
 
     def intersection(self, other):
         return CaseKeySpace(name for name in self if name in other)
 
-    def difference(self, other):
-        return CaseKeySpace(name for name in self if name not in other)
-
-    def select(self, case_key):
-        return case_key.project(self)
+    def __init__(self, names=None):
+        if names is None:
+            names = []
+        super(CaseKeySpace, self).__init__(sorted(names))
 
     @classmethod
     def union_all(cls, spaces):
@@ -152,6 +146,15 @@ class CaseKeySpace(ImmutableSequence):
         for space in spaces:
             names = names.union(space)
         return CaseKeySpace(names)
+
+    def union(self, other):
+        return CaseKeySpace(set(self).union(other))
+
+    def select(self, case_key):
+        return case_key.project(self)
+
+    def __repr__(self):
+        return f'CaseKeySpace({", ".join(repr(name) for name in self)})'
 
     @classmethod
     def intersection_all(cls, spaces):
@@ -164,9 +167,6 @@ class CaseKeySpace(ImmutableSequence):
             else:
                 names = names.intersection(space)
         return CaseKeySpace(names)
-
-    def __repr__(self):
-        return f'CaseKeySpace({", ".join(repr(name) for name in self)})'
 
 
 @attr.s(frozen=True)
