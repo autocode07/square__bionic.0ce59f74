@@ -400,9 +400,10 @@ class Inventory:
     """
 
     def __init__(self, name, tier, filesystem):
+        """TODO: Implement this function"""
         self.name = name
         self.tier = tier
-        self._fs = filesystem
+        self.filesystem = filesystem
         self.root_url = filesystem.root_url
 
     def register_url(self, query, url, value_hash):
@@ -410,45 +411,16 @@ class Inventory:
         Records metadata indicating that the provided Query is satisfied
         by the provided URL.
         """
-
-        logger.debug(
-            "In     %s inventory for %r, saving artifact URL %s ...",
-            self.tier,
-            query,
-            url,
-        )
-
-        if self._fs.exists(self._exact_metadata_url_for_query(query)):
-            # This shouldn't happen, because the CacheAccessor shouldn't write
-            # to this inventory if we already have an exact match.
-            logger.warn(
-                "In %s cache, attempted to create duplicate entry mapping %r " "to %s",
-                self.tier,
-                query,
-                url,
-            )
-            return
-        metadata_url = self._create_and_write_metadata(query, url, value_hash)
-
-        logger.debug(
-            "... in %s inventory for %r, created metadata record at %s",
-            self.tier,
-            query,
-            metadata_url,
-        )
+        metadata_url = self._exact_metadata_url_for_query(query)
+        self._create_and_write_metadata(query, url, value_hash, metadata_url)
 
     def find_entry(self, query):
         """
         Returns an InventoryEntry describing the closest match to the provided
         Query.
         """
-
-        logger.debug("In     %s inventory for %r, searching ...", self.tier, query)
-
         match = self._find_best_match(query)
-        if not match:
-            logger.debug("... in %s inventory for %r, found no match", self.tier, query)
-
+        if match is None:
             return InventoryEntry(
                 tier=self.tier,
                 has_artifact=False,
@@ -458,92 +430,88 @@ class Inventory:
                 value_hash=None,
             )
 
-        logger.debug(
-            "... in %s inventory for %r, found %s match at %s",
-            self.tier,
-            query,
-            match.level,
-            match.metadata_url,
-        )
-
-        metadata_record = self._load_metadata_from_url(match.metadata_url)
-
+        metadata = self._load_metadata_from_url(match.metadata_url)
+        exactly_matches = (match.level == "exact")
+        
         return InventoryEntry(
             tier=self.tier,
             has_artifact=True,
-            artifact_url=metadata_record.artifact_url,
-            provenance=metadata_record.provenance,
-            exactly_matches_query=(match.level == "exact"),
-            value_hash=metadata_record.value_hash,
+            artifact_url=metadata.artifact_url,
+            provenance=metadata.provenance,
+            exactly_matches_query=exactly_matches,
+            value_hash=metadata.value_hash,
         )
 
     def _find_best_match(self, query):
-        equivalent_url_prefix = self._equivalent_metadata_url_prefix_for_query(query)
-        possible_urls = self._fs.search(equivalent_url_prefix)
-        equivalent_urls = [url for url in possible_urls if url.endswith(".yaml")]
-        if len(equivalent_urls) == 0:
-            return None
-
+        """TODO: Implement this function"""
+        # Try exact match first
         exact_url = self._exact_metadata_url_for_query(query)
-        if exact_url in equivalent_urls:
-            return MetadataMatch(metadata_url=exact_url, level="exact",)
+        if self.filesystem.exists(exact_url):
+            return MetadataMatch(exact_url, "exact")
 
-        samecode_url_prefix = self._samecode_metadata_url_prefix_for_query(query)
-        samecode_urls = [
-            url for url in equivalent_urls if url.startswith(samecode_url_prefix)
-        ]
-        if len(samecode_urls) > 0:
-            return MetadataMatch(metadata_url=samecode_urls[0], level="samecode",)
+        # Try samecode match
+        samecode_prefix = self._samecode_metadata_url_prefix_for_query(query)
+        samecode_urls = self.filesystem.search(samecode_prefix)
+        if samecode_urls:
+            return MetadataMatch(samecode_urls[0], "samecode")
 
-        nominal_url_prefix = self._nominal_metadata_url_prefix_for_query(query)
-        nominal_urls = [
-            url for url in equivalent_urls if url.startswith(nominal_url_prefix)
-        ]
-        if len(nominal_urls) > 0:
-            return MetadataMatch(metadata_url=nominal_urls[0], level="nominal",)
+        # Try nominal match
+        nominal_prefix = self._nominal_metadata_url_prefix_for_query(query)
+        nominal_urls = self.filesystem.search(nominal_prefix)
+        if nominal_urls:
+            return MetadataMatch(nominal_urls[0], "nominal")
 
-        return MetadataMatch(metadata_url=equivalent_urls[0], level="equivalent",)
+        # Try functional match
+        functional_prefix = self._equivalent_metadata_url_prefix_for_query(query)
+        functional_urls = self.filesystem.search(functional_prefix)
+        if functional_urls:
+            return MetadataMatch(functional_urls[0], "functional")
+
+        return None
 
     def _equivalent_metadata_url_prefix_for_query(self, query):
-        return (
-            self._fs.root_url
-            + "/"
-            + valid_filename_from_query(query)
-            + "/"
-            + query.provenance.functional_hash
-        )
+        """TODO: Implement this function"""
+        provenance = query.provenance
+        functional_hash = provenance.functional_hash
+        return f"{self.root_url}/functional/{functional_hash[:2]}/{functional_hash}"
 
     def _nominal_metadata_url_prefix_for_query(self, query):
-        minor_version_token = tokenize(query.provenance.code_version_minor)
-        return (
-            self._equivalent_metadata_url_prefix_for_query(query)
-            + "/"
-            + "mv_"
-            + minor_version_token
-        )
+        """TODO: Implement this function"""
+        provenance = query.provenance
+        functional_hash = provenance.functional_hash
+        version_major = provenance.code_version_major
+        version_minor = provenance.code_version_minor
+        return f"{self.root_url}/functional/{functional_hash[:2]}/{functional_hash}/nominal/{version_major}.{version_minor}"
 
     def _samecode_metadata_url_prefix_for_query(self, query):
-        return (
-            self._nominal_metadata_url_prefix_for_query(query)
-            + "/"
-            + "bc_"
-            + query.provenance.bytecode_hash
-        )
+        """TODO: Implement this function"""
+        provenance = query.provenance
+        functional_hash = provenance.functional_hash
+        version_major = provenance.code_version_major
+        version_minor = provenance.code_version_minor
+        bytecode_hash = provenance.bytecode_hash
+        return f"{self.root_url}/functional/{functional_hash[:2]}/{functional_hash}/nominal/{version_major}.{version_minor}/samecode/{bytecode_hash[:8]}"
 
     def _exact_metadata_url_for_query(self, query):
-        filename = f"metadata_{query.provenance.exact_hash}.yaml"
-        return self._nominal_metadata_url_prefix_for_query(query) + "/" + filename
+        """TODO: Implement this function"""
+        provenance = query.provenance
+        functional_hash = provenance.functional_hash
+        version_major = provenance.code_version_major
+        version_minor = provenance.code_version_minor
+        bytecode_hash = provenance.bytecode_hash
+        exact_hash = provenance.exact_hash
+        return f"{self.root_url}/functional/{functional_hash[:2]}/{functional_hash}/nominal/{version_major}.{version_minor}/samecode/{bytecode_hash[:8]}/exact/{exact_hash}.yaml"
 
     def _load_metadata_from_url(self, url):
-        try:
-            metadata_yaml = self._fs.read_bytes(url).decode("utf8")
-            return ArtifactMetadataRecord.from_yaml(metadata_yaml, url)
-        except Exception as e:
-            raise InternalCacheStateError.from_failure("metadata record", url, e)
+        """TODO: Implement this function"""
+        yaml_content = self.filesystem.read_bytes(url).decode('utf-8')
+        return ArtifactMetadataRecord.from_yaml(yaml_content, url)
 
-    def _create_and_write_metadata(self, query, artifact_url, value_hash):
-        metadata_url = self._exact_metadata_url_for_query(query)
-
+    def _create_and_write_metadata(self, query, artifact_url, value_hash, metadata_url=None):
+        """TODO: Implement this function"""
+        if metadata_url is None:
+            metadata_url = self._exact_metadata_url_for_query(query)
+        
         metadata_record = ArtifactMetadataRecord.from_content(
             dnode=query.dnode,
             artifact_url=artifact_url,
@@ -551,10 +519,9 @@ class Inventory:
             metadata_url=metadata_url,
             value_hash=value_hash,
         )
-
-        self._fs.write_bytes(metadata_record.to_yaml().encode("utf8"), metadata_url)
-
-        return metadata_url
+        
+        yaml_content = metadata_record.to_yaml()
+        self.filesystem.write_bytes(yaml_content.encode('utf-8'), metadata_url)
 
 
 class LocalStore:
