@@ -1575,10 +1575,6 @@ def create_default_flow_state():
                 treat_bytecode_as_functional=False, check_for_bytecode_errors=True,
             )
         elif core__versioning_mode == "auto":
-            return VersioningPolicy(
-                treat_bytecode_as_functional=True, check_for_bytecode_errors=False,
-            )
-        else:
             raise ValueError(
                 oneline(
                     f"""
@@ -1586,6 +1582,10 @@ def create_default_flow_state():
                 ('manual', 'assist', 'auto');
                 got {core__versioning_mode!r}"""
                 )
+            )
+        else:
+            return VersioningPolicy(
+                treat_bytecode_as_functional=True, check_for_bytecode_errors=False,
             )
 
     @builder
