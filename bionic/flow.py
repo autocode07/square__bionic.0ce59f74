@@ -353,9 +353,8 @@ class FlowBuilder:
 
         self._state = self._state.create_provider(name, protocol, doc)
 
-    def assign(
-        self, name, value=None, values=None, protocol=None, doc=None, docstring=None
-    ):
+    def assign(self, name, value=None, values=None, protocol=None, doc=None,
+        docstring=None):
         """
         Creates a new entity and assigns it a value.
 
@@ -377,14 +376,7 @@ class FlowBuilder:
         doc: String, optional
             Description of the new entity.
         """
-
-        check_at_most_one_present(value=value, values=values)
-        if values is None:
-            values = [value]
-
-        if protocol is None:
-            protocol = DEFAULT_PROTOCOL
-
+        # Handle deprecated docstring parameter
         if docstring is not None:
             check_at_most_one_present(doc=doc, docstring=docstring)
             warnings.warn(
@@ -393,17 +385,28 @@ class FlowBuilder:
             )
             doc = docstring
 
-        for value in values:
-            protocol.validate(value)
+        # Validate that exactly one of value or values is provided
+        check_exactly_one_present(value=value, values=values)
+    
+        # Convert single value to list
+        if values is None:
+            values = [value]
 
-        state = self._state
+        # Use default protocol if none provided
+        if protocol is None:
+            protocol = DEFAULT_PROTOCOL
 
-        state = state.create_provider(name, protocol, doc)
-        for value in values:
-            case_key = CaseKey([(name, value, protocol.tokenize(value))])
-            state = state.add_case(case_key, [name], [value])
+        # Create the new entity
+        self._state = self._state.create_provider(name, protocol, doc)
 
-        self._state = state
+        # Validate and assign the values
+        for val in values:
+            protocol.validate(val)
+
+        # Add each value as a case
+        for val in values:
+            case_key = CaseKey([(name, val, protocol.tokenize(val))])
+            self._state = self._state.add_case(case_key, [name], [val])
 
     def set(self, name, value=None, values=None):
         """
