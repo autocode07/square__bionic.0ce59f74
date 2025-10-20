@@ -141,34 +141,6 @@ class CacheAccessor:
         exists.
         """
 
-        try:
-            entry = self._get_nearest_entry_with_artifact()
-
-            if entry is None:
-                return None
-
-            if entry.tier == "local":
-                file_path = path_from_url(entry.artifact_url)
-
-            elif entry.tier == "cloud":
-                blob_url = entry.artifact_url
-                file_path = self._file_from_blob(blob_url)
-
-            else:
-                raise AssertionError("Unrecognized tier: " + entry.tier)
-
-            value = self._value_from_file(file_path)
-            value_hash = self.query.protocol.tokenize_file(file_path)
-
-            return Result(
-                query=self.query,
-                value=value,
-                file_path=file_path,
-                value_hash=value_hash,
-            )
-        except InternalCacheStateError as e:
-            self._raise_state_error_with_explanation(e)
-
     def load_result_value_hash(self):
         """
         Returns only the value hash for the nearest cached artifact for
