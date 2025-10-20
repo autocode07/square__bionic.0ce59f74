@@ -146,8 +146,6 @@ class CaseKeySpace(ImmutableSequence):
 
     @classmethod
     def union_all(cls, spaces):
-        if not spaces:
-            return CaseKeySpace([])
         names = set()
         for space in spaces:
             names = names.union(space)
