@@ -520,7 +520,7 @@ class NameSplittingProvider(WrappingProvider):
         return [wrap_task(task) for task in inner_tasks]
 
 
-class GatherProvider(WrappingProvider):
+class GatherProvider():
     def __init__(
         self, wrapped_provider, primary_names, secondary_names, gathered_dep_name
     ):
