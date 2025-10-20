@@ -412,6 +412,7 @@ class ProtocolUpdateProvider(WrappingProvider):
 
 class MultiProtocolUpdateProvider(WrappingProvider):
     def __init__(self, wrapped_provider, protocols=None):
+        """TODO: Implement this function"""
         super(MultiProtocolUpdateProvider, self).__init__(wrapped_provider)
 
         self.attrs = copy(wrapped_provider.attrs)
